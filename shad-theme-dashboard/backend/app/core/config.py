@@ -31,14 +31,34 @@ class Settings(BaseSettings):
     # CORS - Allow access from local network
     # Note: FastAPI doesn't support CIDR notation, so we allow all origins in development
     # For production, specify exact origins
-    BACKEND_CORS_ORIGINS: list = [
-        "http://localhost:3000",
-        "http://localhost:2222",
-        "http://127.0.0.1:3000",
-        "http://127.0.0.1:2222",
-        "http://192.168.0.199:2222",
-        "http://192.168.0.199:3000",
-    ]
+    # Server IP can be set via SERVER_IP environment variable
+    SERVER_IP: Optional[str] = None
+    
+    def get_cors_origins(self) -> list:
+        """Dynamically build CORS origins list"""
+        origins = [
+            "http://localhost:3000",
+            "http://localhost:2222",
+            "http://127.0.0.1:3000",
+            "http://127.0.0.1:2222",
+        ]
+        
+        # Add server IP if provided
+        if self.SERVER_IP:
+            origins.extend([
+                f"http://{self.SERVER_IP}:2222",
+                f"http://{self.SERVER_IP}:3000",
+            ])
+        
+        # Parse additional origins from environment variable if provided
+        import os
+        additional_origins = os.getenv("ADDITIONAL_CORS_ORIGINS", "")
+        if additional_origins:
+            origins.extend([origin.strip() for origin in additional_origins.split(",") if origin.strip()])
+        
+        return origins
+    
+    BACKEND_CORS_ORIGINS: list = []  # Will be populated dynamically
 
     class Config:
         case_sensitive = True
@@ -48,6 +68,8 @@ class Settings(BaseSettings):
         super().__init__(**kwargs)
         if not self.DATABASE_URL:
             self.DATABASE_URL = f"postgresql://{self.POSTGRES_USER}:{self.POSTGRES_PASSWORD}@{self.POSTGRES_HOST}:{self.POSTGRES_PORT}/{self.POSTGRES_DB}"
+        # Populate CORS origins dynamically
+        self.BACKEND_CORS_ORIGINS = self.get_cors_origins()
 
 
 settings = Settings()

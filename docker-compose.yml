@@ -37,6 +37,8 @@ services:
       - POSTGRES_HOST=db
       - POSTGRES_PORT=5432
       - POSTGRES_DB=rmg_erp
+      - SERVER_IP=${SERVER_IP:-}
+      - ENVIRONMENT=${ENVIRONMENT:-development}
     depends_on:
       db:
         condition: service_healthy
@@ -69,6 +71,7 @@ services:
       - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://localhost:8000}
       - HOSTNAME=0.0.0.0
       - PORT=3000
+      - SERVER_IP=${SERVER_IP:-}
     depends_on:
       - backend
     healthcheck:

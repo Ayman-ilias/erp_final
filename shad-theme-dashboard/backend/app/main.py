@@ -18,11 +18,12 @@ app = FastAPI(
 
 
 # Set up CORS
-# For local network access, allow all origins (restrict in production)
+# For production, use configured origins; for development, allow all
 cors_origins = settings.BACKEND_CORS_ORIGINS.copy()
-if settings.ENVIRONMENT == "development":
-    # In development, allow all local network IPs
-    cors_origins.append("*")  # Allow all origins for local network access
+if settings.ENVIRONMENT == "development" or not cors_origins:
+    # In development or if no origins configured, allow all origins for flexibility
+    # This is safe because we're on an internal network
+    cors_origins = ["*"]
 
 app.add_middleware(
     CORSMiddleware,
